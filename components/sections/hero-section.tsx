@@ -149,11 +149,21 @@ export function HeroSection() {
                 </h1>
               </div>
               
+                            {/* Center Image - Light Mode */}
               <Image
-                src="/images/casabuild.png"
-                alt="CASA Premier home under construction, Accra"
+                src="casabuild-dark.png"
+                alt="CASA Premier home - Day"
                 fill
-                className="absolute inset-0 z-10 object-cover"
+                className="absolute inset-0 z-10 object-cover dark:hidden"
+                priority
+              />
+
+              {/* Center Image - Dark Mode */}
+              <Image
+                src="/images/casabuild.png" /* Make sure this matches your actual file name! */
+                alt="CASA Premier home - Night"
+                fill
+                className="absolute inset-0 z-10 object-cover hidden dark:block"
                 priority
               />
             </div>

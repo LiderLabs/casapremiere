@@ -34,21 +34,32 @@ export function Header() {
       }}
     >
       <div className="flex items-center justify-between transition-all duration-300 px-2 pl-5 py-2">
-               {/* Logo  */}
+                  {/* Logo  */}
         <Link
           href={sectionHref("#hero")}
           aria-label="CASA Premier — home"
-          className="relative block h-10 w-[60px] shrink-0 overflow-hidden rounded-md bg-transparent transition-all duration-300 hover:opacity-80"
+          className="relative flex items-center shrink-0 transition-all duration-300 hover:opacity-80"
         >
+          {/* LIGHT MODE LOGO (Black) */}
           <Image
-            src="/CASA1.png"
+            src="CASA1.png" /* Ensure this is your black logo */
             alt="CASA Premier"
-            width={500}
-            height={500}
+            width={110}      /* Adjust this width to make it larger or smaller */
+            height={40}      /* Keep height proportionate */
             priority
-            className="absolute top-1/2 left-1/2 h-[70px] w-[70px] -translate-x-1/2 -translate-y-1/2 object-contain"
+            className="h-10 w-auto object-contain dark:hidden"
           />
-        </Link>
+
+          {/* DARK MODE LOGO (Yellow) */}
+          <Image
+            src="CASA-yellow.png" /* Ensure this is your yellow logo */
+            alt="CASA Premier"
+            width={120}
+            height={40}
+            priority
+            className="hidden h-10 w-auto object-contain dark:block"
+          />
+        </Link>     
  
 
 
