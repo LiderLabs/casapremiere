@@ -156,7 +156,6 @@ export function HeroSection() {
                       alt={img.alt}
                       fill
                       sizes={SIDE_SIZES}
-                      loading="eager"
                       className="object-cover dark:hidden"
                     />
                     <Image
@@ -164,7 +163,6 @@ export function HeroSection() {
                       alt={img.alt}
                       fill
                       sizes={SIDE_SIZES}
-                      loading="eager"
                       className="hidden object-cover dark:block"
                     />
                   </div>
@@ -201,9 +199,8 @@ export function HeroSection() {
               </div>
 
               {/* Center Image - Light Mode */}
-              {/* CHECK: src had no leading slash and the light/dark file names look swapped */}
               <Image
-                src="/images/casabuild-dark.png"
+                src="/images/casbuild.webp"
                 alt="CASA Premier home - Day"
                 fill
                 sizes="100vw"
@@ -213,7 +210,7 @@ export function HeroSection() {
 
               {/* Center Image - Dark Mode */}
               <Image
-                src="/images/casabuild.png"
+                src="/images/casabuild.webp"
                 alt="CASA Premier home - Night"
                 fill
                 sizes="100vw"
@@ -246,7 +243,6 @@ export function HeroSection() {
                       alt={img.alt}
                       fill
                       sizes={SIDE_SIZES}
-                      loading="eager"
                       className="object-cover dark:hidden"
                     />
                     <Image
@@ -254,7 +250,6 @@ export function HeroSection() {
                       alt={img.alt}
                       fill
                       sizes={SIDE_SIZES}
-                      loading="eager"
                       className="hidden object-cover dark:block"
                     />
                   </div>

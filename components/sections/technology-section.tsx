@@ -225,7 +225,6 @@ export function TechnologySection() {
                     alt={img.alt}
                     fill
                     sizes="22vw"
-                    loading="eager"
                     className="object-cover"
                   />
                 ))}
@@ -320,7 +319,6 @@ export function TechnologySection() {
                     alt={img.alt}
                     fill
                     sizes="22vw"
-                    loading="eager"
                     className="object-cover"
                   />
                 ))}
