@@ -2,7 +2,12 @@
 
 Owner: LiderLabs · Companion docs: `README.md` (site architecture), `docs/PROJECT-DOCUMENTATION.md` (project reference), `docs/cms-runbook.md` (operations).
 
-This document describes the admin CMS as it **is built and running** inside this Next app: what it does, the
+> **Current status:** This is documentation for the optional legacy admin CMS. Public pages now use
+> `PROPERTIES` from `lib/properties.ts` and images under `public/images/`; the CMS database is not
+> required to build or run the public websites. Editing or publishing through this CMS does not
+> change public content.
+
+This document describes the admin CMS as it is implemented inside this Next app: what it does, the
 decisions behind it, how it works, the end-to-end user flow, and how it is deployed. The second half
 (Sections 17–24) is the history of how it was built — one section per phase, with the checks that were run at each
 step.
@@ -11,8 +16,8 @@ step.
 Sections 17–24 are the build history. Section numbers and the `D#` decision IDs are stable: code comments and other
 docs cite them directly, so renumbering them would break those references.
 
-One admin, inside this Next app, for the property catalogue that **both** public sites read. Content lives in
-**Turso (libSQL)**, images in **Cloudflare R2**, and publishing makes `/` and `/interior` update in seconds.
+The optional admin CMS stores its own property catalogue in **Turso (libSQL)** and uploaded images in
+**Cloudflare R2**. That catalogue is separate from the repository-backed content shown on the public sites.
 Authentication is username + password with database-backed sessions, and admins manage users in-app. No
 third-party CMS, no OAuth provider, no database server to run.
 
@@ -1086,13 +1091,10 @@ Three things this phase taught:
    above are the evidence for that, but visual confirmation happens against the deployed preview where
    the legacy `/images/…` paths and the resized WebP keys are served for real.
 
-**One operational note for deployment.** `/` and `/interior` are still static, so the catalogue is
-read at build time: a production build (and a Vercel deploy) must have `TURSO_DATABASE_URL` and
-`TURSO_AUTH_TOKEN` set, or the prerender fails. That is the same pair the admin needs — nothing new to
-provision — but it moves those variables from "needed by /admin" to "needed by the build", and it is
-the first thing to check if a deploy ever fails at `/` collection. Revalidation then keeps the pages
-current between deploys; image sources are unchanged by the flip, because the migration stored the
-three existing homes' legacy `/images/…` paths as they were and `mediaSrc()` passes them through.
+**Current deployment note.** The public pages now read the repository-backed catalogue and do not
+need `TURSO_DATABASE_URL` or `TURSO_AUTH_TOKEN` during build or runtime. Those variables, plus the
+other CMS settings, are needed only if the optional legacy `/admin` CMS is used. The history above
+records the earlier database-backed public implementation.
 
 
 ## 24. Authoring pass — publish now or draft, destinations, rows, grids, preview (delivered)

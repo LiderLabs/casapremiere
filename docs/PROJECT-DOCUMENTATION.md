@@ -39,16 +39,15 @@ external CDN for fonts or images: the repository root *is* the app.
 | Documentation | `/docs`, `/docs/<slug>` | `app/(docs)/**` | `app/(docs)/layout.tsx`, `app/(docs)/globals.css` |
 
 - **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Radix UI primitives
-  wrapped in `components/ui/*` · Drizzle ORM over libSQL/SQLite · Cloudflare R2 for images ·
-  Formspree for form delivery · Vercel for hosting and analytics.
-- **Content lives in a database, not in the code.** The estate grid, the catalogue and the interiors
-  band all read published rows from a libSQL database (`lib/cms/public.ts`). The array in
-  `lib/properties.ts` is retained only as the seed for `npm run migrate:properties` and as the pixel
-  gate's baseline; nothing in the running app reads it.
-- **One command, no configuration, locally.** `npm run dev` runs against `file:./.local/cms.db`, so
-  local work never touches the production catalogue.
-- **Editors publish without a deploy.** Every content write revalidates the public routes
-  (`lib/cms/revalidate.ts`), so a change is live in seconds.
+  wrapped in `components/ui/*` · Formspree for form delivery · Vercel for hosting and analytics.
+  The repository retains an optional legacy CMS built with Drizzle/libSQL and Cloudflare R2.
+- **Public content lives in the repository.** The estate grid, catalogue and interiors band read
+  `PROPERTIES` from `lib/properties.ts`; image files are served from `public/images/`. The public
+  sites do not connect to a database.
+- **One command, no database configuration.** `npm run dev` runs the public websites using the
+  repository's property data and images.
+- **Changes are deployed with the site.** Update `lib/properties.ts` or `public/images/`, then build
+  and deploy. The optional legacy CMS does not publish changes to the public websites.
 - **The documentation renders itself.** `docs/*.md` is the only copy: the app compiles it into
   `/docs` at build time (`lib/docs.ts`) and MkDocs publishes the same files to GitHub Pages
   (`mkdocs.yml`) — see Section 19.
@@ -63,16 +62,15 @@ git history.
 
 | Route | File | Notes |
 |---|---|---|
-| `/` | `app/(site)/page.tsx` | Estate landing page. Prerendered from the database; reads `listPublicProperties("home")`. |
-| `/properties` | `app/(site)/properties/page.tsx` | Full catalogue with status filters. Reads `listPublicProperties("listing")`. |
-| `/interior` | `app/(interior)/interior/page.tsx` | Interiors page. Reads `listPublicProperties("all")`. |
+| `/` | `app/(site)/page.tsx` | Estate landing page. Uses the repository-backed `PROPERTIES` catalogue. |
+| `/properties` | `app/(site)/properties/page.tsx` | Full repository-backed catalogue with status filters. |
+| `/interior` | `app/(interior)/interior/page.tsx` | Interiors page; cross-sells from the same repository-backed catalogue. |
 | `/docs` | `app/(docs)/docs/page.tsx` | The documentation landing page, compiled from `docs/index.md`. |
 | `/docs/<slug>` | `app/(docs)/docs/[slug]/page.tsx` | One page per `docs/*.md`, prerendered at build time; an unknown slug is a 404 (Section 19). |
 | `/robots.txt` | `app/robots.ts` | Generated. |
 
-The three database-backed routes (`/`, `/properties`, `/interior`) are in `PUBLISHED_PATHS`
-(`lib/cms/revalidate.ts`) and are revalidated by every content write. `/docs/**` is compiled from the
-repository's own Markdown instead and reads no content, so it is not in that list.
+The public pages and `GET /api/public/properties` use repository data and do not require Turso.
+The legacy admin CMS routes remain separate and require their CMS environment variables if used.
 
 ### Admin pages
 
@@ -94,7 +92,7 @@ repository's own Markdown instead and reads no content, so it is not in that lis
 
 | Route | Methods | Auth | Purpose |
 |---|---|---|---|
-| `/api/public/properties` | `GET` | public | Published catalogue as `Property[]`. Discovered by scripts and the pixel gate. |
+| `/api/public/properties` | `GET` | public | Repository-backed catalogue as `Property[]`. |
 | `/api/media/[...key]` | `GET` | public | R2 proxy, used while `R2_PUBLIC_BASE_URL` is unset. |
 | `/api/admin/auth/login` | `POST` | public | Sign in. Same-origin check, per-IP and per-username throttling. |
 | `/api/admin/auth/logout` | `POST` | session | Sign out and delete the session row. |
@@ -167,7 +165,8 @@ palettes, radii and animation keyframes — can never bleed into each other.
 |---|---|
 | `lib/cms/schema.ts` | The authoritative table definitions (Drizzle). |
 | `lib/cms/queries.ts` | Every admin read/write that touches a content table. Server-only. |
-| `lib/cms/public.ts` | `listPublicProperties(surface)` + the `Property[]` mapper — the public read. |
+| `lib/properties.ts` | The property types, helpers and repository-backed catalogue used by public pages. |
+| `lib/cms/public.ts` | Legacy database-backed property reader, retained for the optional admin CMS. |
 | `lib/cms/env.ts` | The environment schema and its development defaults; lazy validation. |
 | `lib/cms/r2.ts` | S3-compatible client for Cloudflare R2 (sign, read, delete). |
 | `lib/cms/revalidate.ts` | `PUBLISHED_PATHS` and `revalidatePublishedPages()`. |
@@ -217,16 +216,15 @@ npm run build          # compiles every public route as a static page
 npm start              # serves on :3000
 ```
 
-Since the public read flip, `/`, `/properties` and `/interior` are **prerendered from the content
-database**, so a production build needs the two Turso variables — `TURSO_DATABASE_URL` and
-`TURSO_AUTH_TOKEN` — **at build time**. A deploy that fails while collecting a public route's page
-data is almost always this pair, missing. `npm run dev` needs neither.
+The public routes are prerendered from repository data. `npm run build` does not need Turso, R2 or
+CMS environment variables. The optional legacy admin CMS needs its variables only if you intend to
+use `/admin` or its API routes at runtime.
 
 Other build notes:
 
 - `images.unoptimized: true`; fonts are self-hosted via `next/font`/`next/font/local`. No external CDN.
-- The third migration (`0002_property_placements`, the two `show_on_*` columns) must be applied to a
-  database **before** code that reads those columns is deployed, or the build fails at `/` collection.
+- The optional admin CMS uses migration `0002_property_placements` for its placement controls.
+  Public pages do not read these columns or query the CMS database.
 
 ## 6. Deployment (Vercel)
 
@@ -241,10 +239,9 @@ repository (`LiderLabs/casapremiere`) into Vercel.
    - **Framework Preset**: Next.js (auto-detected)
    - **Root Directory**: leave blank (repository root)
    - **Build Command / Install Command**: leave defaults
-   - **Environment Variables**: at minimum `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` (required at
-     **build** time). Add `APP_ORIGIN`, `IP_HASH_SALT` and the five `R2_*` values the admin needs —
-     see Section 7 and `docs/cms.md` Section 10.
-4. **Deploy.** Then sign in at `/admin/signin` to confirm the admin came up.
+   - **Environment Variables**: none are required for the public websites. Add the CMS variables
+     only if you intend to use the optional legacy admin — see Section 7 and `docs/cms.md`.
+4. **Deploy.** The public sites do not depend on the CMS being configured.
 
 ### Rules that matter
 
@@ -258,17 +255,15 @@ repository (`LiderLabs/casapremiere`) into Vercel.
 
 ## 7. Environment variables
 
-`lib/cms/env.ts` is the schema; it is **server-only** (there is no `NEXT_PUBLIC_` prefix anywhere in
-it, and no client component may import it). Validation is lazy — `getEnv()` runs on first use, so a
-half-configured environment fails the request that needs it rather than breaking `next build` route
-collection.
+`lib/cms/env.ts` is the schema for the optional legacy admin CMS; it is **server-only**. The public
+websites do not read these variables. Configure them only if you intend to use the legacy CMS.
 
 | Variable | Required | Default / notes |
 |---|---|---|
-| `TURSO_DATABASE_URL` | production | `file:./.local/cms.db` in development. `libsql://<db>.<org>.turso.io` in production. |
-| `TURSO_AUTH_TOKEN` | when the DB is remote | Not needed for a local file; required for Turso. |
-| `APP_ORIGIN` | recommended | Exact origin the admin is served from; used by the CSRF origin check. |
-| `IP_HASH_SALT` | production | Salt for hashing client IPs. Dev fallback is `casa-dev-salt-not-a-secret`. Min 16 chars. |
+| `TURSO_DATABASE_URL` | optional CMS only | `file:./.local/cms.db` in development. `libsql://<db>.<org>.turso.io` in production. |
+| `TURSO_AUTH_TOKEN` | optional CMS only | Not needed for a local file; required for Turso. |
+| `APP_ORIGIN` | optional CMS only | Exact origin the admin is served from; used by the CSRF origin check. |
+| `IP_HASH_SALT` | optional CMS only | Salt for hashing client IPs. Dev fallback is `casa-dev-salt-not-a-secret`. Min 16 chars. |
 | `SESSION_TTL_HOURS` | no | Sliding session lifetime; default `8` (min 1, max 720). |
 | `R2_ACCOUNT_ID` | for uploads | R2 account id; also derives the S3 endpoint used for signing. |
 | `R2_ACCESS_KEY_ID` | for uploads | R2 API token. |
@@ -795,15 +790,14 @@ bucket.
 | | Database | R2 | Run with |
 |---|---|---|---|
 | `npm run dev` | `file:./.local/cms.db`, no variable needed | optional — only uploads need it | `npm run dev` → :3000 |
-| Local production build | the two Turso variables, required **at build time** | as configured in `.env.local` | `npm run build` → `npm start` |
-| Vercel | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | the five `R2_*` | push to `main` |
+| Local production build | not required for public pages | not required for public images | `npm run build` → `npm start` |
+| Vercel public websites | none | none | push to `main` |
 
 - **Local development needs no configuration.** `lib/cms/env.ts` falls back to `file:./.local/cms.db`
   and a development salt whenever `NODE_ENV !== "production"`, and `.env.local` deliberately holds no
   `TURSO_DATABASE_URL`, so local work never touches the live catalogue.
-- **A production build does need the Turso pair**, because `/`, `/properties` and `/interior` are
-  prerendered from the database. A deploy that fails while collecting a public route's page data is
-  this pair, missing — see Section 5.
+- **A production build does not need CMS variables.** Public routes and images are read from the
+  repository. The legacy admin still needs the listed variables if it is used.
 - **Variables in a deployment:** `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `APP_ORIGIN`, `IP_HASH_SALT`,
   the five `R2_*`, and `SESSION_TTL_HOURS` if the 8-hour default is wrong. `lib/cms/env.ts` is the
   schema; Section 7 is the annotated table.

@@ -165,10 +165,8 @@ export const PROPERTY_DEFAULT_AMENITIES = [
 ];
 
 /**
- * The hand-written catalogue, kept as the seed source for `npm run migrate:properties` and as
- * the pixel baseline for the Phase 7 gate. The app does not read it: `/` and `/interior` read
- * published rows from the database, and the pure lookup below takes the catalogue as an
- * argument.
+ * The repository-backed catalogue used by the public websites. Property details and images
+ * are deployed with the app; the optional legacy CMS does not update this list.
  */
 export const PROPERTIES: Property[] = [
   {
