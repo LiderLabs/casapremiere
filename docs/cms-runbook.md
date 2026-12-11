@@ -91,15 +91,15 @@ bucket.
 | | Database | R2 | Run with |
 |---|---|---|---|
 | `npm run dev` | `file:./.local/cms.db`, no variable needed | optional — only uploads need it | `npm run dev` → :3000 |
-| Local production build | the two Turso variables, required **at build time** | as configured in `.env.local` | `npm run build` → `npm start` |
-| Vercel | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | the five `R2_*` | push to `main` |
+| Local production build | not required for public pages | not required for public images | `npm run build` → `npm start` |
+| Vercel public websites | none | none | push to `main` |
+| Optional legacy CMS | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | the five `R2_*` | configure only if using `/admin` |
 
 - **Local development needs no configuration.** `lib/cms/env.ts` falls back to `file:./.local/cms.db`
   and a development salt whenever `NODE_ENV !== "production"`, and `.env.local` deliberately holds no
   `TURSO_DATABASE_URL`, so local work never touches the live catalogue.
-- **A production build does need the Turso pair**, because `/`, `/properties` and `/interior` are
-  prerendered from the database. A deploy that fails while collecting a public route's page data is
-  this pair, missing — see `docs/PROJECT-DOCUMENTATION.md` Section 4 (Local development).
+- **A production build does not need the Turso pair.** Public pages read the repository-backed
+  catalogue; CMS credentials are only needed if the optional legacy `/admin` is used.
 - **Variables in a deployment:** `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `APP_ORIGIN`,
   `IP_HASH_SALT`, `NEXT_PUBLIC_SISTER_SITE_URL`, the five `R2_*`, and `SESSION_TTL_HOURS` if the
   8-hour default is wrong. `lib/cms/env.ts` is the schema; `docs/cms.md` Section 10 is the annotated table.

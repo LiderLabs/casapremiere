@@ -17,25 +17,17 @@ import { BookingProvider } from "@/components/booking/booking-provider";
 import { PropertyProvider } from "@/components/property/property-provider";
 import { ShortlistProvider } from "@/components/property/shortlist-provider";
 import { ShortlistFloat } from "@/components/property/shortlist-float";
-import { listPublicProperties } from "@/lib/cms/public";
+import { PROPERTIES } from "@/lib/properties";
 
-// The catalogue is read here, on the server, and handed down once — so the grid, the drawer
-// pager and the shortlist all render from published rows rather than a hard-coded array
-// (docs/cms.md D7). The page stays statically prerendered and a publish
-// revalidates it (D6), which is what makes an edit live in seconds without a deploy.
-//
-// The "home" surface: this grid is the shop window, so it shows the published homes the admin
-// flagged for the landing page and the count is theirs to choose — `/properties` is the full
-// catalogue, and it has its own flag (docs/cms.md Section 9).
-export default async function Home() {
-  const properties = await listPublicProperties("home");
-
+// Property content and images live in the repository, so the public site can build
+// without a database. Update PROPERTIES to change the catalogue.
+export default function Home() {
   return (
     <BookingProvider>
       {/* Outside PropertyProvider so the drawer can open the calculator, inside
           BookingProvider so the calculator can hand over to the booking modal. */}
       <MortgageProvider>
-        <PropertyProvider properties={properties}>
+        <PropertyProvider properties={PROPERTIES}>
           {/* Inside both, because the shortlist panel opens the appointment modal
               and the property drawer. */}
           <ShortlistProvider>

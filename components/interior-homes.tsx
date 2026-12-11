@@ -2,28 +2,19 @@ import Image from "next/image"
 import { ArrowUpRight } from "lucide-react"
 
 import { CrossSiteLink } from "@/components/cross-site-link"
-import { listPublicProperties } from "@/lib/cms/public"
-import { getPropertyPriceValue } from "@/lib/properties"
+import { getPropertyPriceValue, PROPERTIES } from "@/lib/properties"
 
 /**
  * Interior-side cross-sell into the estate side.
  *
- * Reads the same published rows the estate's grid and drawer read (lib/cms/public.ts), so the
- * two sites can never advertise different homes at different prices, and a home published in
- * the admin appears here on the next revalidation.
+ * Reads the same repository-backed catalogue as the estate's grid and drawer, so the two sites
+ * advertise the same homes and prices.
  *
  * Each card lands on `/?property=<slug>`, which the estate's PropertyProvider reads on load
  * and opens directly, so the visitor arrives at the home itself rather than at a hero with a
  * scroll to find.
- *
- * The read deliberately names no surface: `all` is every published home, which is what this
- * cross-sell means. A home kept off the landing page's grid and off the catalogue is still a
- * home this site has designed, so placement never hides it here.
  */
-export async function HomesWeDesign() {
-  // No argument: every published home, whatever surface flags it carries.
-  const properties = await listPublicProperties()
-
+export function HomesWeDesign() {
   return (
     <section id="homes" className="py-32 md:py-29 bg-secondary/50">
       <div className="container mx-auto px-6 md:px-12">
@@ -53,7 +44,7 @@ export async function HomesWeDesign() {
         </div>
 
         <ul className="grid md:grid-cols-3 gap-6 md:gap-8">
-          {properties.map((property) => {
+          {PROPERTIES.map((property) => {
             // The estate hides a price that is still a placeholder ("GH₵ --");
             // the same rule applies here, and `getPropertyPriceValue` is the
             // shared definition of "has a real figure".

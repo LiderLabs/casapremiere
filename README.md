@@ -1,8 +1,11 @@
 # CASA Premiere
 
-One Next.js 16 application serving **two complete public websites and an admin CMS** from a single
-repository. The content lives in a database, and editors publish without a deploy: every content write
-revalidates the public routes, so a change is live in seconds.
+One Next.js 16 application serving **two public websites** from a single repository. Public property
+details and images are stored in the repository and built into the site; no database credentials are
+needed to build or run the public pages.
+
+The repository also contains an optional legacy admin CMS. It still requires Turso and Cloudflare R2
+configuration, but it is no longer the source of content for the public websites.
 
 > ** Full documentation: [`docs/PROJECT-DOCUMENTATION.md`](docs/PROJECT-DOCUMENTATION.md)**
 >
@@ -14,10 +17,10 @@ revalidates the public routes, so a change is live in seconds.
 
 | Route | Surface | Notes |
 |---|---|---|
-| `/` | **Estate site** (`app/(site)`) | Landing page, with the Featured Properties grid and the quick-view drawer. Reads `listPublicProperties("home")`. |
-| `/properties` | **Estate site** | The full catalogue, filterable by status. Reads `listPublicProperties("listing")`. |
-| `/interior` | **Interior site** (`app/(interior)`) | Its own root layout, fonts and CSS. Reads `listPublicProperties("all")`. |
-| `/admin` | **Admin CMS** (`app/(admin)`) | Sign in at `/admin/signin`. Its own root layout, so neither site's CSS can bleed in. |
+| `/` | **Estate site** (`app/(site)`) | Landing page and featured properties, sourced from `lib/properties.ts`. |
+| `/properties` | **Estate site** | Full repository-backed catalogue, filterable by status. |
+| `/interior` | **Interior site** (`app/(interior)`) | Its own root layout, fonts and CSS; shares the repository-backed catalogue. |
+| `/admin` | **Legacy admin CMS** (`app/(admin)`) | Optional; requires CMS environment variables and does not update public content. |
 | `/docs` | **Documentation** (`app/(docs)`) | The project documents in `docs/*.md`, compiled at build time. Also published as a site. |
 
 Each route group ships its own root layout and `globals.css`, so the four surfaces can never bleed
@@ -31,22 +34,21 @@ npm install
 npm run dev            # http://localhost:3000  (/, /properties, /interior, /admin, /docs)
 ```
 
-**Local development needs no configuration.** Outside production the app runs against
-`file:./.local/cms.db` — no account, no environment variables, and no chance of touching the live
-catalogue. Create it and an admin once:
+Run the public sites locally without database setup:
 
 ```bash
-npm run cms:migrate                                     # creates/updates ./.local/cms.db (gitignored)
-npm run admin:create-user -- --username casa --role admin
+npm run dev            # http://localhost:3000
 ```
 
-Then sign in at **`http://localhost:3000/admin/signin`**.
+Edit property details in `lib/properties.ts` and put image files under `public/images/`. Changes
+appear on the public sites after the next build/deploy. The optional legacy admin CMS has separate
+database setup documented in `docs/cms.md`.
 
 Production build and run:
 
 ```bash
-npm run build          # a production build does need TURSO_DATABASE_URL + TURSO_AUTH_TOKEN,
-npm start              # because /, /properties and /interior are prerendered from the database
+npm run build          # no CMS or database environment variables required
+npm start              # serves on :3000
 ```
 
 Use **npm** (`package-lock.json`); the leftover `pnpm-lock.yaml` was removed.
@@ -55,9 +57,10 @@ Use **npm** (`package-lock.json`); the leftover `pnpm-lock.yaml` was removed.
 
 A standard Next.js project — no custom server, no external font/image CDNs
 (`images.unoptimized: true`, fonts self-hosted). Import
-[`LiderLabs/casapremiere`](https://github.com/LiderLabs/casapremiere) into Vercel, set
-`TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` (required at **build** time), plus `APP_ORIGIN`,
-`IP_HASH_SALT` and the five `R2_*` values the admin needs.
+[`LiderLabs/casapremiere`](https://github.com/LiderLabs/casapremiere) into Vercel and deploy with
+the framework defaults. The public websites need no database or CMS environment variables. Only
+configure `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `APP_ORIGIN`, `IP_HASH_SALT` and the `R2_*`
+values if you intend to use the optional legacy admin CMS.
 
 **Any environment change needs a redeploy** — values are baked into a build, and a deployment still
 holding old credentials is the only genuinely dangerous state here. See
@@ -67,7 +70,7 @@ holding old credentials is the only genuinely dangerous state here. See
 
 | Subsystem | Start here | Doc |
 |---|---|---|
-| Public catalogue read | `lib/cms/public.ts` | [Section 2](docs/PROJECT-DOCUMENTATION.md#2-routes), [Section 11](docs/PROJECT-DOCUMENTATION.md#11-property-quick-view-drawer) |
+| Public property catalogue | `lib/properties.ts` | [Section 2](docs/PROJECT-DOCUMENTATION.md#2-routes) |
 | Property quick-view drawer | `components/property/property-provider.tsx` | [Section 11](docs/PROJECT-DOCUMENTATION.md#11-property-quick-view-drawer) |
 | Cross-site links | `lib/site-links.ts`, `lib/cross-sell.ts`, `components/cross-site-link.tsx` | [Section 8](docs/PROJECT-DOCUMENTATION.md#8-cross-site-links) |
 | Contact form / email (Formspree) | `lib/forms.ts` | [Section 9](docs/PROJECT-DOCUMENTATION.md#9-contact-form-and-email-delivery-formspree) |

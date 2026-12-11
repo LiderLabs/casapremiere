@@ -1,19 +1,15 @@
-// The one unauthenticated endpoint: published properties only, in grid order, as the
+// The one unauthenticated endpoint: the repository-backed catalogue, in grid order, as the
 // components' own `Property` shape.
 //
-// Cacheable for a minute at the edge (`s-maxage=60`); the pages themselves keep the instant
-// publish behaviour in Phase 7 through ISR plus `revalidatePath`.
+// Cacheable for a minute at the edge (`s-maxage=60`).
 import { NextResponse } from "next/server";
 
-import { listPublicProperties } from "@/lib/cms/public";
+import { PROPERTIES } from "@/lib/properties";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  // No surface: this endpoint means "every published home", and it has to keep meaning that.
-  // The pixel gate and scripts/migrate-properties.ts discover slugs through this response, and
-  // a home missing from it would look deleted rather than merely unplaced.
-  const response = NextResponse.json({ properties: await listPublicProperties() });
+export function GET() {
+  const response = NextResponse.json({ properties: PROPERTIES });
 
   response.headers.set(
     "Cache-Control",
