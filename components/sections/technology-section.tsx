@@ -67,11 +67,13 @@ function ScrollRevealText({ text }: { text: string }) {
 const sideImages = [
   {
     src: "/images/side1.jpg",
+    darkSrc: "/images/height day 5.jpeg", 
     alt: "Interior view with landscape",
     position: "left",
   },
   {
     src: "/images/side2.jpg",
+    darkSrc: "/images/side2-dark.jpg", 
     alt: "Rusted metal texture",
     position: "right",
   },
@@ -165,14 +167,23 @@ export function TechnologySection() {
                 opacity: sideOpacity,
               }}
             >
-              {sideImages.filter(img => img.position === "left").map((img, idx) => (
-                <Image
-                  key={idx}
-                  src={img.src || "/placeholder.svg"}
-                  alt={img.alt}
-                  fill
-                  className="object-cover"
-                />
+                            {sideImages.filter(img => img.position === "left").map((img, idx) => (
+                <div key={idx} className="relative h-full w-full">
+                  {/* Light Mode Image */}
+                  <Image
+                    src={img.src || "/placeholder.svg"}
+                    alt={img.alt}
+                    fill
+                    className="object-cover dark:hidden"
+                  />
+                  {/* Dark Mode Image */}
+                  <Image
+                    src={img.darkSrc || img.src || "/placeholder.svg"}
+                    alt={img.alt}
+                    fill
+                    className="hidden object-cover dark:block"
+                  />
+                </div>
               ))}
             </div>
 
@@ -187,53 +198,85 @@ export function TechnologySection() {
             >
               {/* Layered Images - Progressive Fade In */}
               {/* Image 1 - Base layer - Sunrise/Sunset with sun rays */}
+                            {/* --- LIGHT MODE IMAGES (Hidden in Dark Mode) --- */}
               <Image
                 src="/images/herobg3.jpg"
-                alt="Modern architecture at sunrise"
+                alt="Modern architecture"
                 fill
-                className="object-cover"
-                style={{
-                  opacity: scrollProgress < 0.25 ? 1 : 1,
-                }}
+                className="object-cover dark:hidden"
+                style={{ opacity: scrollProgress < 0.25 ? 1 : 1 }}
               />
-              
-              {/* Image 2 - Daytime scene - Fades in during first text cycle */}
               <Image
                 src="/images/herobg4.jpg"
-                alt="Modern architecture in daylight"
+                alt="Modern architecture"
                 fill
-                className="absolute inset-0 object-cover"
+                className="absolute inset-0 object-cover dark:hidden"
                 style={{
                   opacity: Math.max(0, Math.min(1, (scrollProgress - 0.1) / 0.2)),
                   transition: 'opacity 0.3s ease',
                 }}
               />
-              
-              {/* Image 3 - Dusk/Evening - Fades in during second text cycle */}
               <Image
                 src="/images/hero-bg1.jpg"
-                alt="Modern architecture at dusk"
+                alt="Modern architecture"
                 fill
-                className="absolute inset-0 object-cover"
+                className="absolute inset-0 object-cover dark:hidden"
                 style={{
                   opacity: Math.max(0, Math.min(1, (scrollProgress - 0.4) / 0.2)),
                   transition: 'opacity 0.3s ease',
                 }}
               />
-              
-              {/* Image 4 - Night with stars - Fades in during third text cycle */}
               <Image
                 src="/images/herobg2.jpg"
-                alt="Modern architecture at night"
+                alt="Modern architecture"
                 fill
-                className="absolute inset-0 object-cover"
+                className="absolute inset-0 object-cover dark:hidden"
+                style={{
+                  opacity: Math.max(0, Math.min(1, (scrollProgress - 0.7) / 0.2)),
+                  transition: 'opacity 0.3s ease',
+                }}
+              />
+
+              {/* --- DARK MODE IMAGES (Hidden in Light Mode) --- */}
+              <Image
+                src="/images/herobg3-dark.jpg" 
+                alt="Modern architecture"
+                fill
+                className="hidden object-cover dark:block"
+                style={{ opacity: scrollProgress < 0.25 ? 1 : 1 }}
+              />
+              <Image
+                src="/images/herobg4-dark.jpg" 
+                alt="Modern architecture"
+                fill
+                className="absolute inset-0 object-cover hidden dark:block"
+                style={{
+                  opacity: Math.max(0, Math.min(1, (scrollProgress - 0.1) / 0.2)),
+                  transition: 'opacity 0.3s ease',
+                }}
+              />
+              <Image
+                src="/images/hero-bg1.jpg" // <-- Change this if you have a specific dark image for this one!
+                alt="Modern architecture"
+                fill
+                className="absolute inset-0 object-cover hidden dark:block"
+                style={{
+                  opacity: Math.max(0, Math.min(1, (scrollProgress - 0.4) / 0.2)),
+                  transition: 'opacity 0.3s ease',
+                }}
+              />
+              <Image
+                src="/images/herobg2-dark.jpg" 
+                alt="Modern architecture"
+                fill
+                className="absolute inset-0 object-cover hidden dark:block"
                 style={{
                   opacity: Math.max(0, Math.min(1, (scrollProgress - 0.7) / 0.2)),
                   transition: 'opacity 0.3s ease',
                 }}
               />
               
-              <div className="absolute inset-0 bg-foreground/40" />
+              <div className="absolute inset-0 bg-black/20 dark:bg-black/60" />
               
               {/* Title Text - Cycles through 3 texts with blur effect */}
               <div 
@@ -307,14 +350,25 @@ export function TechnologySection() {
               }}
             >
               {sideImages.filter(img => img.position === "right").map((img, idx) => (
-                <Image
-                  key={idx}
-                  src={img.src || "/placeholder.svg"}
-                  alt={img.alt}
-                  fill
-                  className="object-cover"
-                />
+                <div key={idx} className="relative h-full w-full">
+                  {/* Light Mode Image */}
+                  <Image
+                    src={img.src || "/placeholder.svg"}
+                    alt={img.alt}
+                    fill
+                    className="object-cover dark:hidden"
+                  />
+                  {/* Dark Mode Image */}
+                  <Image
+                    src={img.darkSrc || img.src || "/placeholder.svg"}
+                    alt={img.alt}
+                    fill
+                    className="hidden object-cover dark:block"
+                  />
+                </div>
               ))}
+              
+            
             </div>
 
           </div>
