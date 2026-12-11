@@ -42,17 +42,17 @@ export function Header() {
         >
           {/* LIGHT MODE LOGO (Black) */}
           <Image
-            src="CASA1.png" /* Ensure this is your black logo */
+            src="CASA1.png" 
             alt="CASA Premier"
-            width={110}      /* Adjust this width to make it larger or smaller */
-            height={40}      /* Keep height proportionate */
+            width={110}     
+            height={40}     
             priority
             className="h-10 w-auto object-contain dark:hidden"
           />
 
           {/* DARK MODE LOGO (Yellow) */}
           <Image
-            src="CASA-yellow.png" /* Ensure this is your yellow logo */
+            src="CASA-yellow.png"
             alt="CASA Premier"
             width={120}
             height={40}
