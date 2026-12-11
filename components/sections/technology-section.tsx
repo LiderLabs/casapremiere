@@ -1,65 +1,80 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+
+// Was 40px. Blur is the most expensive thing on this page (it re-rasterises every word),
+// 16px still reads as a clear dissolve. Raise it if you want the old look back.
+const MAX_BLUR = 16;
+
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+
+function setWord(el: HTMLElement | null, opacity: number, blur: number) {
+  if (!el) return;
+  const o = opacity < 0.01 ? 0 : opacity;
+  const b = Math.round(blur);
+  el.style.opacity = String(o);
+  // no filter at all when hidden or fully sharp, so the browser skips the blur pass
+  el.style.filter = o === 0 || b <= 0 ? "none" : `blur(${b}px)`;
+}
 
 function ScrollRevealText({ text }: { text: string }) {
   const containerRef = useRef<HTMLParagraphElement>(null);
-  const [progress, setProgress] = useState(0);
+  const wordRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const words = text.split(" ");
 
   useEffect(() => {
-    const handleScroll = () => {
-      if (!containerRef.current) return;
-      
-      const rect = containerRef.current.getBoundingClientRect();
-      const windowHeight = window.innerHeight;
-      
-      // Slower animation - more viewport range
-      const startOffset = windowHeight * 0.9;
-      const endOffset = windowHeight * 0.1;
-      
-      const totalDistance = startOffset - endOffset;
-      const currentPosition = startOffset - rect.top;
-      
-      const newProgress = Math.max(0, Math.min(1, currentPosition / totalDistance));
-      setProgress(newProgress);
+    let raf = 0;
+
+    const apply = () => {
+      raf = 0;
+      const el = containerRef.current;
+      if (!el) return;
+
+      const h = window.innerHeight;
+      const start = h * 0.9;
+      const end = h * 0.1;
+      const progress = clamp01((start - el.getBoundingClientRect().top) / (start - end));
+      const appear = progress * (words.length + 1);
+
+      for (let i = 0; i < words.length; i++) {
+        const w = clamp01(appear - i);
+        setWord(wordRefs.current[i], w, (1 - w) * MAX_BLUR);
+      }
     };
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    handleScroll(); // Initial check
-    
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(apply);
+    };
 
-  const words = text.split(" ");
-  
+    apply();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [words.length]);
+
   return (
     <p
       ref={containerRef}
       className="text-3xl font-semibold leading-snug text-white md:text-4xl lg:text-5xl"
     >
-      {words.map((word, index) => {
-        // Calculate blur and opacity based on scroll progress
-        const appearProgress = progress * (words.length + 1);
-        const wordAppearProgress = Math.max(0, Math.min(1, appearProgress - index));
-        const wordOpacity = wordAppearProgress;
-        const wordBlur = (1 - wordAppearProgress) * 40;
-        
-        return (
-          <span
-            key={index}
-            className="inline-block"
-            style={{
-              opacity: wordOpacity,
-              filter: `blur(${wordBlur}px)`,
-              transition: 'opacity 0.1s linear, filter 0.1s linear',
-              marginRight: '0.3em',
-            }}
-          >
-            {word}
-          </span>
-        );
-      })}
+      {words.map((word, index) => (
+        <span
+          key={index}
+          ref={(el) => {
+            wordRefs.current[index] = el;
+          }}
+          className="inline-block"
+          style={{ opacity: 0, marginRight: "0.3em" }}
+        >
+          {word}
+        </span>
+      ))}
     </p>
   );
 }
@@ -82,67 +97,107 @@ const textCycles = [
   "Timeless Materials.",
   "Personal Spaces.",
 ];
+const cycleWords = textCycles.map((t) => t.split(" "));
+
+const descriptionText =
+  "Designed around the way you live. A beautiful space should do more than impress — it should feel right. Exceptional interiors begin with understanding the people who inhabit them. Every material, proportion, colour and detail is carefully considered to create spaces that are sophisticated, functional and deeply personal.";
 
 export function TechnologySection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const textSectionRef = useRef<HTMLDivElement>(null);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [textProgress, setTextProgress] = useState(0);
-  
-  const descriptionText = "Designed around the way you live. A beautiful space should do more than impress — it should feel right. Exceptional interiors begin with understanding the people who inhabit them. Every material, proportion, colour and detail is carefully considered to create spaces that are sophisticated, functional and deeply personal.";
+  const gridRef = useRef<HTMLDivElement>(null);
+  const leftRef = useRef<HTMLDivElement>(null);
+  const rightRef = useRef<HTMLDivElement>(null);
+  const centerRef = useRef<HTMLDivElement>(null);
+  const layer2Ref = useRef<HTMLDivElement>(null);
+  const layer3Ref = useRef<HTMLDivElement>(null);
+  const layer4Ref = useRef<HTMLDivElement>(null);
+  const titleWordRefs = useRef<(HTMLSpanElement | null)[][]>(
+    textCycles.map(() => []),
+  );
 
+  // All scroll-driven values are written straight to the DOM once per frame.
+  // No React state, so nothing re-renders while scrolling.
   useEffect(() => {
-    const handleScroll = () => {
-      if (!sectionRef.current) return;
-      
-      const rect = sectionRef.current.getBoundingClientRect();
-      const scrollableHeight = window.innerHeight * 4; // Increased for 3 text cycles
-      const scrolled = -rect.top;
-      const progress = Math.max(0, Math.min(1, scrolled / scrollableHeight));
-      
-      setScrollProgress(progress);
+    let raf = 0;
 
-      // Text scroll progress
-      if (textSectionRef.current) {
-        const textRect = textSectionRef.current.getBoundingClientRect();
-        const windowHeight = window.innerHeight;
-        
-        const startOffset = windowHeight * 0.9;
-        const endOffset = windowHeight * 0.1;
-        
-        const totalDistance = startOffset - endOffset;
-        const currentPosition = startOffset - textRect.top;
-        
-        const newTextProgress = Math.max(0, Math.min(1, currentPosition / totalDistance));
-        setTextProgress(newTextProgress);
+    const apply = () => {
+      raf = 0;
+      const section = sectionRef.current;
+      if (!section) return;
+
+      const rect = section.getBoundingClientRect();
+      const sp = clamp01(-rect.top / (window.innerHeight * 4));
+
+      // Grid: title fades first (0 to 0.2), then images expand (0.2 to 1)
+      const p = clamp01((sp - 0.2) / 0.8);
+      const centerWidth = 100 - p * 58;
+      const sideWidth = p * 22;
+      const gap = p * 16;
+
+      if (gridRef.current) {
+        gridRef.current.style.gap = `${gap}px`;
+        gridRef.current.style.padding = `${p * 16}px`;
+      }
+      if (centerRef.current) centerRef.current.style.width = `${centerWidth}%`;
+
+      if (leftRef.current) {
+        leftRef.current.style.width = `${sideWidth}%`;
+        leftRef.current.style.opacity = String(p);
+        leftRef.current.style.transform = `translate3d(${-100 + p * 100}%, 0, 0)`;
+      }
+      if (rightRef.current) {
+        rightRef.current.style.width = `${sideWidth}%`;
+        rightRef.current.style.opacity = String(p);
+        rightRef.current.style.transform = `translate3d(${100 - p * 100}%, 0, 0)`;
+      }
+
+      // Layered images cross-fade (no CSS transition: it fights per-frame updates)
+      if (layer2Ref.current) layer2Ref.current.style.opacity = String(clamp01((sp - 0.1) / 0.2));
+      if (layer3Ref.current) layer3Ref.current.style.opacity = String(clamp01((sp - 0.4) / 0.2));
+      if (layer4Ref.current) layer4Ref.current.style.opacity = String(clamp01((sp - 0.7) / 0.2));
+
+      // Title cycles
+      const n = textCycles.length;
+      for (let c = 0; c < n; c++) {
+        const words = cycleWords[c];
+        const start = c / n;
+        const end = (c + 1) / n;
+        const active = sp >= start && sp < end;
+        const local = active ? (sp - start) / (end - start) : 0;
+
+        for (let w = 0; w < words.length; w++) {
+          let o = 0;
+          let b = MAX_BLUR;
+          if (active) {
+            if (local < 0.5) {
+              const a = clamp01((local / 0.5) * (words.length + 1) - w);
+              o = a;
+              b = (1 - a) * MAX_BLUR;
+            } else {
+              const d = clamp01(((local - 0.5) / 0.5) * (words.length + 1) - w);
+              o = 1 - d;
+              b = d * MAX_BLUR;
+            }
+          }
+          setWord(titleWordRefs.current[c][w], o, b);
+        }
       }
     };
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    handleScroll();
-    
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(apply);
+    };
+
+    apply();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
     return () => {
-      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
     };
   }, []);
-
-  // Title fades out first (0 to 0.2)
-  const titleOpacity = Math.max(0, 1 - (scrollProgress / 0.2));
-  
-  // Image transforms start after title fades (0.2 to 1)
-  const imageProgress = Math.max(0, Math.min(1, (scrollProgress - 0.2) / 0.8));
-  
-  // Smooth interpolations
-  const centerWidth = 100 - (imageProgress * 58); // 100% to 42%
-  const centerHeight = 100 - (imageProgress * 30); // 100% to 70%
-  const sideWidth = imageProgress * 22; // 0% to 22%
-  const sideOpacity = imageProgress;
-  const sideTranslateLeft = -100 + (imageProgress * 100); // -100% to 0%
-  const sideTranslateRight = 100 - (imageProgress * 100); // 100% to 0%
-  const gap = imageProgress * 16; // 0px to 16px
-
-  // Calculate grayscale for text section based on textProgress
-  const grayscaleAmount = Math.round((1 - textProgress) * 100);
 
   return (
     <section ref={sectionRef} className="relative bg-background dark:bg-black">
@@ -150,173 +205,126 @@ export function TechnologySection() {
       <div className="sticky top-0 h-screen overflow-hidden">
         <div className="flex h-full w-full items-center justify-center">
           {/* Bento Grid Container */}
-          <div 
+          <div
+            ref={gridRef}
             className="relative flex h-full w-full items-stretch justify-center"
-            style={{ gap: `${gap}px`, padding: `${imageProgress * 16}px` }}
+            style={{ gap: 0, padding: 0 }}
           >
-            
             {/* Left Column */}
-            <div 
-              className="relative overflow-hidden will-change-transform"
-              style={{
-                width: `${sideWidth}%`,
-                height: "100%",
-                transform: `translateX(${sideTranslateLeft}%)`,
-                opacity: sideOpacity,
-              }}
+            <div
+              ref={leftRef}
+              className="relative h-full overflow-hidden will-change-transform"
+              style={{ width: "0%", transform: "translate3d(-100%, 0, 0)", opacity: 0 }}
             >
-              {sideImages.filter(img => img.position === "left").map((img, idx) => (
-                <Image
-                  key={idx}
-                  src={img.src || "/placeholder.svg"}
-                  alt={img.alt}
-                  fill
-                  className="object-cover"
-                />
-              ))}
+              {sideImages
+                .filter((img) => img.position === "left")
+                .map((img) => (
+                  <Image
+                    key={img.src}
+                    src={img.src}
+                    alt={img.alt}
+                    fill
+                    sizes="22vw"
+                    loading="eager"
+                    className="object-cover"
+                  />
+                ))}
             </div>
 
             {/* Main Center Image */}
-            <div 
-              className="relative overflow-hidden will-change-transform"
-              style={{
-                width: `${centerWidth}%`,
-                height: "100%",
-                flex: "0 0 auto",
-              }}
+            <div
+              ref={centerRef}
+              className="relative h-full overflow-hidden"
+              style={{ width: "100%", flex: "0 0 auto" }}
             >
-              {/* Layered Images - Progressive Fade In */}
-              {/* Image 1 - Base layer - Sunrise/Sunset with sun rays */}
+              {/* Layer 1 - base */}
               <Image
                 src="/images/herobg3.jpg"
                 alt="Modern architecture at sunrise"
                 fill
+                sizes="100vw"
                 className="object-cover"
-                style={{
-                  opacity: scrollProgress < 0.25 ? 1 : 1,
-                }}
               />
-              
-              {/* Image 2 - Daytime scene - Fades in during first text cycle */}
-              <Image
-                src="/images/herobg4.jpg"
-                alt="Modern architecture in daylight"
-                fill
-                className="absolute inset-0 object-cover"
-                style={{
-                  opacity: Math.max(0, Math.min(1, (scrollProgress - 0.1) / 0.2)),
-                  transition: 'opacity 0.3s ease',
-                }}
-              />
-              
-              {/* Image 3 - Dusk/Evening - Fades in during second text cycle */}
-              <Image
-                src="/images/hero-bg1.jpg"
-                alt="Modern architecture at dusk"
-                fill
-                className="absolute inset-0 object-cover"
-                style={{
-                  opacity: Math.max(0, Math.min(1, (scrollProgress - 0.4) / 0.2)),
-                  transition: 'opacity 0.3s ease',
-                }}
-              />
-              
-              {/* Image 4 - Night with stars - Fades in during third text cycle */}
-              <Image
-                src="/images/herobg2.jpg"
-                alt="Modern architecture at night"
-                fill
-                className="absolute inset-0 object-cover"
-                style={{
-                  opacity: Math.max(0, Math.min(1, (scrollProgress - 0.7) / 0.2)),
-                  transition: 'opacity 0.3s ease',
-                }}
-              />
-              
+
+              {/* Layer 2 - fades in during first text cycle */}
+              <div ref={layer2Ref} className="absolute inset-0" style={{ opacity: 0 }}>
+                <Image
+                  src="/images/herobg4.jpg"
+                  alt="Modern architecture in daylight"
+                  fill
+                  sizes="100vw"
+                  className="object-cover"
+                />
+              </div>
+
+              {/* Layer 3 - fades in during second text cycle */}
+              <div ref={layer3Ref} className="absolute inset-0" style={{ opacity: 0 }}>
+                <Image
+                  src="/images/hero-bg1.jpg"
+                  alt="Modern architecture at dusk"
+                  fill
+                  sizes="100vw"
+                  className="object-cover"
+                />
+              </div>
+
+              {/* Layer 4 - fades in during third text cycle */}
+              <div ref={layer4Ref} className="absolute inset-0" style={{ opacity: 0 }}>
+                <Image
+                  src="/images/herobg2.jpg"
+                  alt="Modern architecture at night"
+                  fill
+                  sizes="100vw"
+                  className="object-cover"
+                />
+              </div>
+
               <div className="absolute inset-0 bg-foreground/40" />
-              
-              {/* Title Text - Cycles through 3 texts with blur effect */}
-              <div 
-                className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center"
-              >
-                {textCycles.map((text, cycleIndex) => {
-                  // Each text cycle takes 1/3 of the scroll progress
-                  const cycleStart = cycleIndex / textCycles.length;
-                  const cycleEnd = (cycleIndex + 1) / textCycles.length;
-                  const cycleMid = (cycleStart + cycleEnd) / 2;
-                  
-                  const words = text.split(" ");
-                  
-                  return (
-                    <h2 
-                      key={cycleIndex}
-                      className="absolute max-w-3xl font-medium leading-tight tracking-tight text-white md:text-5xl lg:text-7xl text-5xl"
-                    >
-                      {words.map((word, wordIndex) => {
-                        let wordOpacity = 0;
-                        let wordBlur = 40;
-                        
-                        if (scrollProgress >= cycleStart && scrollProgress < cycleEnd) {
-                          const localProgress = (scrollProgress - cycleStart) / (cycleEnd - cycleStart);
-                          
-                          // First half: appear (blur 40→0, opacity 0→1)
-                          if (localProgress < 0.5) {
-                            const appearProgress = (localProgress / 0.5) * (words.length + 1);
-                            const wordAppearProgress = Math.max(0, Math.min(1, appearProgress - wordIndex));
-                            wordOpacity = wordAppearProgress;
-                            wordBlur = (1 - wordAppearProgress) * 40;
-                          } 
-                          // Second half: disappear (blur 0→40, opacity 1→0)
-                          else {
-                            const disappearProgress = ((localProgress - 0.5) / 0.5) * (words.length + 1);
-                            const wordDisappearProgress = Math.max(0, Math.min(1, disappearProgress - wordIndex));
-                            wordOpacity = 1 - wordDisappearProgress;
-                            wordBlur = wordDisappearProgress * 40;
-                          }
-                        }
-                        
-                        return (
-                          <span
-                            key={wordIndex}
-                            className="inline-block"
-                            style={{
-                              opacity: wordOpacity,
-                              filter: `blur(${wordBlur}px)`,
-                              transition: 'opacity 0.1s linear, filter 0.1s linear',
-                              marginRight: '0.3em',
-                            }}
-                          >
-                            {word}
-                          </span>
-                        );
-                      })}
-                    </h2>
-                  );
-                })}
+
+              {/* Title Text - cycles through 3 texts with blur effect */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+                {textCycles.map((text, cycleIndex) => (
+                  <h2
+                    key={text}
+                    className="absolute max-w-3xl text-5xl font-medium leading-tight tracking-tight text-white md:text-5xl lg:text-7xl"
+                  >
+                    {cycleWords[cycleIndex].map((word, wordIndex) => (
+                      <span
+                        key={wordIndex}
+                        ref={(el) => {
+                          titleWordRefs.current[cycleIndex][wordIndex] = el;
+                        }}
+                        className="inline-block"
+                        style={{ opacity: 0, marginRight: "0.3em" }}
+                      >
+                        {word}
+                      </span>
+                    ))}
+                  </h2>
+                ))}
               </div>
             </div>
 
             {/* Right Column */}
-            <div 
-              className="relative overflow-hidden will-change-transform"
-              style={{
-                width: `${sideWidth}%`,
-                height: "100%",
-                transform: `translateX(${sideTranslateRight}%)`,
-                opacity: sideOpacity,
-              }}
+            <div
+              ref={rightRef}
+              className="relative h-full overflow-hidden will-change-transform"
+              style={{ width: "0%", transform: "translate3d(100%, 0, 0)", opacity: 0 }}
             >
-              {sideImages.filter(img => img.position === "right").map((img, idx) => (
-                <Image
-                  key={idx}
-                  src={img.src || "/placeholder.svg"}
-                  alt={img.alt}
-                  fill
-                  className="object-cover"
-                />
-              ))}
+              {sideImages
+                .filter((img) => img.position === "right")
+                .map((img) => (
+                  <Image
+                    key={img.src}
+                    src={img.src}
+                    alt={img.alt}
+                    fill
+                    sizes="22vw"
+                    loading="eager"
+                    className="object-cover"
+                  />
+                ))}
             </div>
-
           </div>
         </div>
       </div>
@@ -324,17 +332,15 @@ export function TechnologySection() {
       {/* Scroll space to enable animation - increased for 3 text cycles */}
       <div className="h-[400vh]" />
 
-      {/* Description Section with Background Image and Scroll Reveal */}
-      <div 
-        ref={textSectionRef}
-        className="relative overflow-hidden px-6 py-24 md:px-12 md:py-32 lg:px-20 lg:py-40 bg-black"
-      >
+      {/* Description Section with Scroll Reveal */}
+      <div className="relative overflow-hidden bg-black px-6 py-24 md:px-12 md:py-32 lg:px-20 lg:py-40">
         {/* Gradient Overlay - Top to transparent */}
-        <div 
-          className="absolute top-0 left-0 right-0 z-0 pointer-events-none"
+        <div
+          className="pointer-events-none absolute left-0 right-0 top-0 z-0"
           style={{
-            height: '150px',
-            background: 'linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%)'
+            height: "150px",
+            background:
+              "linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%)",
           }}
         />
 
