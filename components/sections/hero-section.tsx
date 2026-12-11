@@ -200,7 +200,7 @@ export function HeroSection() {
 
               {/* Center Image - Light Mode */}
               <Image
-                src="/images/casbuild.webp"
+                src="/images/casabuild-day.webp"
                 alt="CASA Premier home - Day"
                 fill
                 sizes="100vw"
