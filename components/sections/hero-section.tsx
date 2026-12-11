@@ -9,24 +9,28 @@ const word = "";
 const sideImages = [
   {
     src: "/images/hero-bg1.jpg",
+    darkSrc: "/images/height day 1.webp",
     alt: "CASA Premier façade in corten steel, Adjiringanor, Accra",
     position: "left",
     span: 1,
   },
   {
     src: "/images/herobg2.jpg",
+    darkSrc: "/images/herobg2-dark.jpg",
     alt: "Aerial view of the CASA Premier estate, Accra",
     position: "left",
     span: 1,
   },
   {
     src: "/images/herobg3.jpg",
+    darkSrc: "/images/herobg3-dark.jpg",
     alt: "Living space opening onto the garden, CASA Premier",
     position: "right",
     span: 1,
   },
   {
     src: "/images/herobg4.jpg",
+    darkSrc: "/images/herobg4-dark.jpg",
     alt: "CASA Premier home lit at dusk",
     position: "right",
     span: 1,
@@ -107,11 +111,17 @@ export function HeroSection() {
                     borderRadius: `${borderRadius}px`,
                   }}
                 >
-                  <Image
+                                    <Image
                     src={img.src || "/placeholder.svg"}
                     alt={img.alt}
                     fill
-                    className="object-cover"
+                    className="object-cover dark:hidden"
+                  />
+                  <Image
+                    src={img.darkSrc || img.src || "/placeholder.svg"}
+                    alt={img.alt}
+                    fill
+                    className="hidden object-cover dark:block"
                   />
                 </div>
               ))}
@@ -149,7 +159,7 @@ export function HeroSection() {
                 </h1>
               </div>
               
-                            {/* Center Image - Light Mode */}
+             {/* Center Image - Light Mode */}
               <Image
                 src="casabuild-dark.png"
                 alt="CASA Premier home - Day"
@@ -186,12 +196,20 @@ export function HeroSection() {
                     flex: img.span,
                     borderRadius: `${borderRadius}px`,
                   }}
-                >
+                > 
+                    {/* Light Mode Image */}
                   <Image
                     src={img.src || "/placeholder.svg"}
                     alt={img.alt}
                     fill
-                    className="object-cover"
+                    className="object-cover dark:hidden"
+                  />
+                  {/* Dark Mode Image */}
+                  <Image
+                    src={img.darkSrc || img.src || "/placeholder.svg"}
+                    alt={img.alt}
+                    fill
+                    className="hidden object-cover dark:block"
                   />
                 </div>
               ))}
