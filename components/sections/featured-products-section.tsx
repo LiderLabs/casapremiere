@@ -1,55 +1,66 @@
 "use client";
 
+import Image from "next/image";
 import { FadeImage } from "@/components/fade-image";
 
 const features = [
   {
     image: "/images/featured4.jpg",
+    darkImage: "/images/featured4-dark.jpg",
     span: "col-span-2 row-span-2", // Large
     alt: "Façade detail, CASA Premier",
   },
   {
     image: "/images/featured2.jpg",
+    darkImage: "/images/featured4-dark.jpg",
     span: "col-span-1 row-span-1", // Small
     alt: "Site and landscape study",
   },
   {
     image: "/images/featured3.jpg",
+    darkImage: "/images/featured4-dark.jpg",
     span: "col-span-1 row-span-1", // Small
     alt: "Timber and concrete detail",
   },
   {
     image: "/images/featured4.jpg",
+    darkImage: "/images/featured4-dark.jpg",
     span: "col-span-1 row-span-2", // Tall
     alt: "Completed living room, CASA Premier",
   },
   {
     image: "/images/side2.jpg",
+    darkImage: "/images/height day 5.jpeg",
     span: "col-span-1 row-span-1", // Small
     alt: "Terrace and garden",
   },
   {
     image: "/images/featured1.jpg",
+    darkImage: "/images/featured4-dark.jpg",
     span: "col-span-2 row-span-1", // Wide
     alt: "Roof and solar array",
   },
   {
     image: "/images/side1.jpg",
+    darkImage: "/images/height day 5.jpeg",
     span: "col-span-1 row-span-1", // Small
     alt: "Model plan drawing",
   },
   {
     image: "/images/herobg2.jpg",
+    darkImage: "/images/herobg2-dark.jpg",
     span: "col-span-1 row-span-2", // Tall
     alt: "Joinery detail",
   },
   {
     image: "/images/herobg3.jpg",
+    darkImage: "/images/herobg3-dark.jpg",
     span: "col-span-2 row-span-1", // Wide
     alt: "Estate landscape at dusk",
   },
   {
     image: "/images/herobg4.jpg",
+    darkImage: "/images/herobg4-dark.jpg",
     span: "col-span-1 row-span-1", // Small
     alt: "Water storage and services",
   },
@@ -66,11 +77,20 @@ export function FeaturedProductsSection() {
               key={index} 
               className={`relative overflow-hidden rounded-lg border border-gray-200 dark:border-border ${feature.span}`}
             >
-              <FadeImage
+              {/* Light Mode Image */}
+              <Image
                 src={feature.image || "/placeholder.svg"}
                 alt={feature.alt}
                 fill
-                className="object-cover"
+                className="object-cover dark:hidden"
+              />
+              
+              {/* Dark Mode Image */}
+              <Image
+                src={feature.darkImage || feature.image || "/placeholder.svg"}
+                alt={feature.alt}
+                fill
+                className="hidden object-cover dark:block"
               />
             </div>
           ))}
