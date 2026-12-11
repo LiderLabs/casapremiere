@@ -22,7 +22,6 @@ type NavItem =
 const NAV_ITEMS: NavItem[] = [
   { label: "Home", href: "#hero" },
   { label: "Philosophy", href: "#about" },
-  { label: "Interiors", href: "#projects" },
   { label: "What we do", href: "#services" },
   { label: "FAQ", href: "#faq" },
   { label: "Exterior", crossSite: true },

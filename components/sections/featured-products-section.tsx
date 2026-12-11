@@ -6,25 +6,25 @@ import { FadeImage } from "@/components/fade-image";
 const features = [
   {
     image: "/images/featured4.jpg",
-    darkImage: "/images/featured4-dark.jpg",
+    darkImage: "/images/bank 2.jpeg",
     span: "col-span-2 row-span-2", // Large
     alt: "Façade detail, CASA Premier",
   },
   {
     image: "/images/featured2.jpg",
-    darkImage: "/images/featured4-dark.jpg",
+    darkImage: "/images/bank 6.jpeg",
     span: "col-span-1 row-span-1", // Small
     alt: "Site and landscape study",
   },
   {
     image: "/images/featured3.jpg",
-    darkImage: "/images/featured4-dark.jpg",
+    darkImage: "/images/bank 4.jpeg",
     span: "col-span-1 row-span-1", // Small
     alt: "Timber and concrete detail",
   },
   {
     image: "/images/featured4.jpg",
-    darkImage: "/images/featured4-dark.jpg",
+    darkImage: "/images/bank 2.jpeg",
     span: "col-span-1 row-span-2", // Tall
     alt: "Completed living room, CASA Premier",
   },
@@ -36,7 +36,7 @@ const features = [
   },
   {
     image: "/images/featured1.jpg",
-    darkImage: "/images/featured4-dark.jpg",
+    darkImage: "/images/bank 8i.jpeg",
     span: "col-span-2 row-span-1", // Wide
     alt: "Roof and solar array",
   },

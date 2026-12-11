@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 import { Toaster } from "@/components/ui/sonner";
 
-import "./globals.css";
+import "globals.css";
 
 // The admin is the third root layout in this app, alongside (site) and (interior). Each route
 // group owns its own <html>/<body> so the three surfaces cannot share or leak styles - which
