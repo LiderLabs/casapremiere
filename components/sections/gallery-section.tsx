@@ -1,128 +1,129 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef } from "react";
+
+const images = [
+  { src: "/images/mono_01.jpg", alt: "Modern architecture at sunrise" },
+  { src: "/images/mono_2.jpg", alt: "Modern architecture in daylight" },
+  { src: "/images/mono_3.jpg", alt: "Modern architecture at sunset" },
+  { src: "/images/mono_4.jpg", alt: "Modern architecture at dusk" },
+  { src: "/images/mono_1.jpg", alt: "Modern architecture at night" },
+];
+
+const LAST = images.length - 1;
+const FULLSCREEN_START = 0.6;
 
 export function GallerySection() {
-  const galleryRef = useRef<HTMLDivElement>(null);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const rafRef = useRef<number | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const frameRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  const images = [
-    { src: "/images/mono_01.jpg", alt: "Modern architecture at sunrise" },
-    { src: "/images/mono_2.jpg", alt: "Modern architecture in daylight" },
-    { src: "/images/mono_3.jpg", alt: "Modern architecture at sunset" },
-    { src: "/images/mono_4.jpg", alt: "Modern architecture at dusk" },
-    { src: "/images/mono_1.jpg", alt: "Modern architecture at night" },
-  ];
+  // Scroll progress is applied straight to the DOM, once per animation frame.
+  // No React state, so nothing re-renders while scrolling.
+  useEffect(() => {
+    let raf = 0;
 
-  const updateTransform = useCallback(() => {
-    if (!galleryRef.current) return;
-    
-    const rect = galleryRef.current.getBoundingClientRect();
-    const windowHeight = window.innerHeight;
-    const sectionHeight = galleryRef.current.offsetHeight;
-    
-    // Calculate scroll progress through the section
-    const scrollableRange = sectionHeight - windowHeight;
-    const scrolled = -rect.top;
-    const progress = Math.max(0, Math.min(1, scrolled / scrollableRange));
-    
-    setScrollProgress(progress);
+    const apply = () => {
+      raf = 0;
+      const section = sectionRef.current;
+      if (!section) return;
+
+      const rect = section.getBoundingClientRect();
+      const range = section.offsetHeight - window.innerHeight;
+      const progress =
+        range > 0 ? Math.max(0, Math.min(1, -rect.top / range)) : 0;
+
+      const fullscreen = Math.max(
+        0,
+        Math.min(1, (progress - FULLSCREEN_START) / (1 - FULLSCREEN_START)),
+      );
+      const eased = 1 - Math.pow(1 - fullscreen, 3);
+
+      for (let i = 0; i < images.length; i++) {
+        const layer = layerRefs.current[i];
+        if (!layer) continue;
+
+        const stack = Math.max(0, Math.min(1, progress * images.length - i));
+        const translateY = (1 - stack) * 100;
+        let scale = 0.8 + stack * 0.2;
+
+        if (i === LAST) {
+          const normal = scale;
+          const expanded = 1 + eased * 0.8;
+          scale = normal + Math.max(0, stack - 0.8) * 5 * (expanded - normal);
+        }
+
+        layer.style.transform = `translate3d(0, ${translateY}%, 0) scale(${scale})`;
+        layer.style.opacity = String(stack);
+
+        if (i === LAST) {
+          const frame = frameRefs.current[i];
+          if (frame) {
+            frame.style.borderRadius =
+              eased > 0.3 ? `${(1 - eased) * 16}px` : "";
+          }
+        }
+      }
+    };
+
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(apply);
+    };
+
+    apply();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, []);
 
-  useEffect(() => {
-    const handleScroll = () => {
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-      }
-      rafRef.current = requestAnimationFrame(updateTransform);
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    updateTransform();
-    
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-      }
-    };
-  }, [updateTransform]);
-
-  const isLastImage = images.length - 1;
-  
-  // Calculate fullscreen progress for the last image - more gradual
-  // Start expanding when last image is 80% stacked, finish at end of section
-  const fullscreenStartProgress = 0.6; // Start earlier for smoother transition
-  const fullscreenProgress = Math.max(0, Math.min(1, (scrollProgress - fullscreenStartProgress) / (1 - fullscreenStartProgress)));
-  
-  // Ease out cubic for smoother animation
-  const easedFullscreenProgress = 1 - Math.pow(1 - fullscreenProgress, 3);
-
   return (
-    <section 
+    <section
       id="gallery"
-      ref={galleryRef}
+      ref={sectionRef}
       className="relative bg-black"
       style={{ minHeight: `${(images.length + 1) * 100}vh` }}
     >
       {/* Sticky container */}
-      <div className="sticky top-0 h-screen overflow-hidden flex items-center justify-center px-4">
-        <div className="relative w-full max-w-5xl h-[70vh] md:h-[80vh]">
+      <div className="sticky top-0 flex h-screen items-center justify-center overflow-hidden px-4">
+        <div className="relative h-[70vh] w-full max-w-5xl md:h-[80vh]">
           {images.map((image, index) => {
-            const isLast = index === isLastImage;
-            
-            // Calculate stacking progress for each image
-            const imageProgress = (scrollProgress * images.length) - index;
-            const stackProgress = Math.max(0, Math.min(1, imageProgress));
-            
-            // Images start below and move up to stack
-            let translateY = (1 - stackProgress) * 100; // 100% to 0%
-            let scale = 0.8 + (stackProgress * 0.2); // 0.8 to 1
-            let opacity = stackProgress;
-            
-            // Last image expands to fullscreen smoothly
-            if (isLast) {
-              // Blend between normal scale and expanded scale
-              const normalScale = 0.8 + (stackProgress * 0.2);
-              const expandedScale = 1 + (easedFullscreenProgress * 0.8); // 1 to 1.8
-              scale = normalScale + (Math.max(0, stackProgress - 0.8) * 5) * (expandedScale - normalScale);
-            }
-            
-            // Calculate z-index so later images appear on top
-            const zIndex = index;
-            
-            // Remove border radius on last image when expanding - gradual transition
-            const borderRadius = isLast && easedFullscreenProgress > 0.3 ? (1 - easedFullscreenProgress) * 16 : undefined;
-            
+            const isLast = index === LAST;
             return (
               <div
-                key={index}
-                className="absolute inset-0 flex items-center justify-center"
+                key={image.src}
+                ref={(el) => {
+                  layerRefs.current[index] = el;
+                }}
+                className="absolute inset-0 flex items-center justify-center will-change-transform"
                 style={{
-                  zIndex,
-                  transform: `translate3d(0, ${translateY}%, 0) scale(${scale}) translateZ(0)`,
-                  WebkitTransform: `translate3d(0, ${translateY}%, 0) scale(${scale}) translateZ(0)`,
-                  opacity,
-                  backfaceVisibility: 'hidden',
-                  WebkitBackfaceVisibility: 'hidden',
-                  willChange: 'transform, opacity',
-                  WebkitFontSmoothing: 'antialiased',
+                  zIndex: index,
+                  transform: "translate3d(0, 100%, 0) scale(0.8)",
+                  opacity: 0,
                 }}
               >
-                <div 
-                  className="relative w-full h-full overflow-hidden rounded-xl md:rounded-2xl"
-                  style={{
-                    borderRadius: borderRadius !== undefined ? `${borderRadius}px` : undefined,
+                <div
+                  ref={(el) => {
+                    frameRefs.current[index] = el;
                   }}
+                  className="relative h-full w-full overflow-hidden rounded-xl md:rounded-2xl"
                 >
                   <Image
-                    src={image.src || "/placeholder.svg"}
+                    src={image.src}
                     alt={image.alt}
                     fill
+                    // last image scales up to ~1.8x, so give it the larger source
+                    sizes={isLast ? "100vw" : "(max-width: 1024px) 100vw, 1024px"}
+                    // lazy images inside the clipped sticky box load late and pop in mid-scroll
+                    loading="eager"
+                    priority={index === 0}
                     className="object-cover"
-                    priority={index < 3}
                   />
                 </div>
               </div>
