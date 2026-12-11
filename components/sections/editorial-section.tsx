@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const specs = [
   { label: "Luxury Homes", value: "Residential" },
@@ -9,95 +9,116 @@ const specs = [
   { label: "End-to-End Projects", value: "Development" },
 ];
 
-
 const YOUTUBE_VIDEO_ID = "vJlmnCnwPjk";
 
 // autoplay=1 only works together with mute=1 (browser autoplay policy);
 // loop=1 is ignored by YouTube unless playlist=<same id> is present;
 // playsinline keeps iOS from forcing fullscreen; controls=0 + disablekb=1 keep the player
-// as a clean background video.
+// as a clean background video. enablejsapi=1 lets us pause it while it is off screen.
 const YOUTUBE_EMBED_SRC =
   `https://www.youtube.com/embed/${YOUTUBE_VIDEO_ID}` +
   `?autoplay=1&mute=1&loop=1&playlist=${YOUTUBE_VIDEO_ID}` +
-  `&controls=0&disablekb=1&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1`;
+  `&controls=0&disablekb=1&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1` +
+  `&enablejsapi=1`;
 
 export function EditorialSection() {
-  const videoRef = useRef<HTMLDivElement>(null);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const rafRef = useRef<number | null>(null);
-
-  const updateParallax = useCallback(() => {
-    if (!videoRef.current) return;
-    
-    const rect = videoRef.current.getBoundingClientRect();
-    const windowHeight = window.innerHeight;
-    
-    // Calculate when video enters and exits viewport
-    const videoTop = rect.top;
-    const videoBottom = rect.bottom;
-    
-    // Progress from 0 (entering viewport) to 1 (exiting viewport)
-    if (videoBottom > 0 && videoTop < windowHeight) {
-      const progress = 1 - (videoTop + rect.height / 2) / (windowHeight + rect.height);
-      setScrollProgress(Math.max(0, Math.min(1, progress)));
-    }
-  }, []);
+  const bandRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<HTMLDivElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const visibleRef = useRef(false);
+  // The iframe is only created when the band is about to scroll into view, so the
+  // YouTube player does not load, decode or run while the visitor is further up the page.
+  const [mountPlayer, setMountPlayer] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => {
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-      }
-      rafRef.current = requestAnimationFrame(updateParallax);
+    const band = bandRef.current;
+    if (!band) return;
+
+    let raf = 0;
+
+    const sendCommand = (func: "playVideo" | "pauseVideo") => {
+      iframeRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: "command", func, args: [] }),
+        "*",
+      );
     };
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    updateParallax();
-    
+    const applyParallax = () => {
+      raf = 0;
+      const el = band;
+      const player = playerRef.current;
+      if (!player || !visibleRef.current) return;
+
+      const rect = el.getBoundingClientRect();
+      const h = window.innerHeight;
+      const progress = Math.max(
+        0,
+        Math.min(1, 1 - (rect.top + rect.height / 2) / (h + rect.height)),
+      );
+      const y = (progress - 0.5) * 30; // -15px to +15px
+      player.style.transform = `translate3d(-50%, calc(-50% + ${y}px), 0) scale(1.15)`;
+    };
+
+    const onScroll = () => {
+      if (!visibleRef.current || raf) return;
+      raf = requestAnimationFrame(applyParallax);
+    };
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const nowVisible = entry.isIntersecting;
+        if (nowVisible && !visibleRef.current) {
+          setMountPlayer(true);
+          sendCommand("playVideo");
+        } else if (!nowVisible && visibleRef.current) {
+          sendCommand("pauseVideo");
+        }
+        visibleRef.current = nowVisible;
+        if (nowVisible) onScroll();
+      },
+      { rootMargin: "100px 0px" },
+    );
+    observer.observe(band);
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+
     return () => {
-      window.removeEventListener("scroll", handleScroll);
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-      }
+      observer.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
     };
-  }, [updateParallax]);
-
-  // Parallax effect: video moves up as you scroll down
-  const parallaxY = (scrollProgress - 0.5) * 30; // -15px to +15px range
+  }, []);
 
   return (
     <section className="bg-background">
-      {/* Newsletter Banner */}
-      
-
       {/* Decorative Icons */}
-      <div className="flex items-center justify-center gap-6 pb-20">
-        
-        
-      </div>
+      <div className="flex items-center justify-center gap-6 pb-20" />
 
       {/* Full-width Video with Parallax */}
-      <div ref={videoRef} className="relative aspect-[16/9] w-full overflow-hidden md:aspect-[21/9]">
+      <div
+        ref={bandRef}
+        className="relative aspect-[16/9] w-full overflow-hidden bg-black md:aspect-[21/9]"
+      >
         {/* The 16:9 player is oversized to "cover" the wider band (the iframe equivalent of
             object-cover), so the overflow-hidden parent crops it instead of letterboxing. */}
         <div
-          className="absolute left-1/2 top-1/2 h-[56.25vw] min-h-full w-[177.78vh] min-w-full"
-          style={{
-            transform: `translate3d(-50%, calc(-50% + ${parallaxY}px), 0) scale(1.15)`,
-            WebkitTransform: `translate3d(-50%, calc(-50% + ${parallaxY}px), 0) scale(1.15)`,
-            backfaceVisibility: 'hidden',
-            WebkitBackfaceVisibility: 'hidden',
-            willChange: 'transform',
-          }}
+          ref={playerRef}
+          className="absolute left-1/2 top-1/2 h-[56.25vw] min-h-full w-[177.78vh] min-w-full will-change-transform"
+          style={{ transform: "translate3d(-50%, -50%, 0) scale(1.15)" }}
         >
-          <iframe
-            src={YOUTUBE_EMBED_SRC}
-            title="CASA Premier — a look around the estate"
-            className="absolute inset-0 h-full w-full border-0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            referrerPolicy="strict-origin-when-cross-origin"
-            allowFullScreen
-          />
+          {mountPlayer && (
+            <iframe
+              ref={iframeRef}
+              src={YOUTUBE_EMBED_SRC}
+              title="CASA Premier — a look around the estate"
+              className="absolute inset-0 h-full w-full border-0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+            />
+          )}
         </div>
       </div>
 
