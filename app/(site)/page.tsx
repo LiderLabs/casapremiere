@@ -4,7 +4,7 @@ import { PhilosophySection } from "@/components/sections/philosophy-section";
 import { FeaturedProductsSection } from "@/components/sections/featured-products-section";
 import { TechnologySection } from "@/components/sections/technology-section";
 import { ServicesSection } from "@/components/sections/services-section";
-import { GallerySection } from "@/components/sections/gallery-section";
+import { TourSection } from "@/components/sections/tour-section";
 import { CollectionSection } from "@/components/sections/collection-section";
 import { MortgageProvider } from "@/components/mortgage/mortgage-provider";
 import { EditorialSection } from "@/components/sections/editorial-section";
@@ -38,7 +38,7 @@ export default function Home() {
               <FeaturedProductsSection />
               <TechnologySection />
               <ServicesSection />
-              <GallerySection />
+              <TourSection />
               <CollectionSection />
               <EditorialSection />
               <ExteriorSection />
