@@ -8,7 +8,7 @@ const MIN_STEP = 1 / 30;
 
 type Chapter = { t: number; label: string; note: string };
 
-const SHOW_TIMER = true;
+const SHOW_TIMER = false;
 const CHAPTERS: Chapter[] = [
   { t: 0,   label: "The Estate",              note: "Approach" },
   { t: 52,  label: "Front Door",              note: "Step inside" },
