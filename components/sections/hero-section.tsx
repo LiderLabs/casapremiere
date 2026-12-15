@@ -259,34 +259,57 @@ export function HeroSection() {
         </div>
       </div>
 
-      {/* Tagline Section - Fixed at bottom */}
+              {/* Tagline Section - Fixed at bottom */}
       <div
         ref={taglineRef}
-        className="pointer-events-none fixed bottom-0 left-0 right-0 z-10 px-6 pb-8 md:px-12 md:pb-10 lg:px-20 lg:pb-12"
+        className="pointer-events-none fixed bottom-0 left-0 right-0 z-10 px-6 pb-4 md:px-12 md:pb-3 lg:px-20 lg:pb-4"
         style={{ opacity: 1 }}
       >
-        <p className="mx-auto max-w-2xl text-center text-2xl leading-relaxed text-white md:text-3xl lg:text-[2.5rem] lg:leading-snug">
+        {/* Hide this text on mobile, show on md and up */}
+        <p className="mx-auto hidden max-w-2xl text-center text-xl leading-tight text-white md:block md:text-2xl lg:text-[2.2rem] lg:leading-tight">
           Designs crafted for modern living.
           <br />
           Built for generations.
         </p>
 
-        <div className="pointer-events-auto mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row md:mt-8">
+        {/* Buttons stay visible on all screens */}
+        <div className="pointer-events-auto mt-0 flex flex-col items-center justify-center gap-3 sm:flex-row md:mt-3">
           <a
             href="#properties"
-            className="inline-flex w-full items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-medium text-black transition-opacity hover:opacity-80 sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black transition-opacity hover:opacity-80 sm:w-auto"
           >
             Explore Our Properties
           </a>
           <button
             type="button"
             onClick={() => openBooking()}
-            className="inline-flex w-full items-center justify-center rounded-full border border-white/40 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10 sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full border border-white/40 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white/10 sm:w-auto"
           >
             Start a Project
           </button>
         </div>
       </div>
+        <p className="mx-auto max-w-2xl text-center text-xl leading-tight text-white dark:text-white md:text-2xl lg:text-[2.2rem] lg:leading-tight">
+          Designs crafted for modern living.
+          <br />
+          Built for generations.
+        </p>
+
+        <div className="pointer-events-auto mt-2 flex flex-col items-center justify-center gap-2 sm:flex-row">
+          <a
+            href="#properties"
+            className="inline-flex w-full items-center justify-center rounded-full bg-white px-4 py-2 text-xs font-medium text-black transition-opacity hover:opacity-80 sm:w-auto"
+          >
+            Explore Our Properties
+          </a>
+          <button
+            type="button"
+            onClick={() => openBooking()}
+            className="inline-flex w-full items-center justify-center rounded-full border border-white/40 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-white/10 sm:w-auto"
+          >
+            Start a Project
+          </button>
+        </div>
 
       {/* Scroll space to enable animation */}
       <div className="h-[200vh]" />

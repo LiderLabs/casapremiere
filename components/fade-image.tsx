@@ -36,10 +36,11 @@ export function FadeImage({ className, fadeDelay = 0, ...props }: FadeImageProps
   }, [fadeDelay]);
 
   return (
-    <div ref={ref} className="relative h-full w-full">
+    <div ref={ref} className={`relative h-full w-full ${className || ""}`}>
       <Image
         {...props}
-        className={`${className || ""} transition-all duration-700 ease-out ${
+        fill
+        className={`object-cover transition-all duration-700 ease-out ${
           isVisible && isLoaded ? "opacity-100 scale-100" : "opacity-0 scale-[1.02]"
         }`}
         onLoad={() => setIsLoaded(true)}

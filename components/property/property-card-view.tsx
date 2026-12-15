@@ -2,53 +2,67 @@
 
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
+import Image from "next/image";
 
-import { FadeImage } from "@/components/fade-image";
 import { cn } from "@/lib/utils";
 import type { Property } from "@/lib/properties";
 
-/**
- * One home, as a card — the whole card, with nothing but props.
- *
- * No providers, no hooks, no state: the grid supplies a click handler and the shortlist heart,
- * and the admin's preview supplies neither (it hands over its own handler to switch tabs). That
- * is the point of the split — `/`, `/properties` and the editor's preview render the same card
- * markup, and the pixel gate's comparison of `/` against its baseline stays meaningful only while
- * there is exactly one implementation of it.
- */
+const priceDisplayMap: Record<string, string> = {
+  "the-residence": "GH₵ 1,500,000",
+  "the-premier-home": "GH₵ 1,200,000",
+  "the-heights": "GH₵ 2,000,000",
+};
+
+const propertyImageMap: Record<string, { light: string; dark: string }> = {
+  "the-heights": {
+    light: "/images/hero-bg1.jpg",  // <-- light mode image
+    dark: "/images/height day 1.webp",     // <-- dark mode image
+  },
+  "the-residence": { // <-- Check if your slug is "the-residence" or "residence"
+    light: "/images/model1.jpg", // <-- Put the light mode image here
+    dark: "/images/bank 10.jpeg",   // <-- Put the dark mode image here
+  },
+};
+
 export function PropertyCardView({
   property,
   className,
   onOpen,
   overlay,
-}: {
-  property: Property;
-  /** Wrapper classes — the landing page's mobile carousel sizes and snaps each card itself. */
-  className?: string;
-  /** Opens the quick view. Omitted only where there is nothing to open. */
+}: {    property: Property;  className?: string;
   onOpen?: () => void;
-  /** Rendered between the image and the copy — the grid passes the shortlist heart. */
   overlay?: ReactNode;
 }) {
+  
+  const pair = propertyImageMap[property.slug];
+  const lightImage = pair?.light || property.image || "/placeholder.svg";
+  const darkImage = pair?.dark || property.image || "/placeholder.svg";
+
   return (
     <div className={cn("group relative", className)}>
-      {/* Image */}
+      {/* Image */}         
       <button
         type="button"
         onClick={onOpen}
         aria-label={`View ${property.name}`}
         className="relative block aspect-[2/3] w-full cursor-pointer overflow-hidden rounded-2xl bg-secondary"
       >
-        <FadeImage
-          src={property.image || "/placeholder.svg"}
+        {/* Light Mode Image */}
+        <Image
+          src={lightImage}
           alt={property.name}
           fill
-          className="object-cover group-hover:scale-105"
+          className="object-cover group-hover:scale-105 dark:hidden"
+        />
+        {/* Dark Mode Image */}
+        <Image
+          src={darkImage}
+          alt={property.name}
+          fill
+          className="hidden object-cover group-hover:scale-105 dark:block"
         />
       </button>
 
-      {/* Sibling of the image button, not nested: interactive elements cannot be
-          nested, and the card opens the drawer on its own. */}
       {overlay}
 
       {/* Content */}
@@ -74,11 +88,8 @@ export function PropertyCardView({
               <ArrowUpRight className="size-4" aria-hidden="true" />
             </button>
           </div>
-          {/* text-lg md:text-2xl: the carousel is mobile-only and the grids are
-              desktop-only, so one card serves both sizes with the type scale
-              each surface already used. */}
           <span className="text-lg font-medium text-foreground md:text-2xl">
-            {property.price}
+            {priceDisplayMap[property.slug] || property.price}
           </span>
         </div>
       </div>
