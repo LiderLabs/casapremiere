@@ -65,6 +65,12 @@ const darkImageMap: Record<string, string[]> = {
     "/images/bank 10.jpeg",
     "/images/bank 2.jpeg",
   ],
+  "the-premier-home": [
+    "/images/two houses dark.jpeg",
+    "/images/mono_3.jpg", 
+    "/images/mono_1.jpg",
+    "/images/mono_4.jpg",
+  ],
 };
 
 type PropertyDrawerProps = {

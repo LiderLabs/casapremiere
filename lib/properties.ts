@@ -266,7 +266,7 @@ export const PROPERTIES: Property[] = [
     amenities: PROPERTY_DEFAULT_AMENITIES,
     image: "/images/mono_1.jpg",
     hero: {
-      src: "/images/mono_1.jpg",
+      src: "/images/two houses light.jpeg",
       alt: "The Premier home — exterior view, Adjiringanor, Accra",
     },
     gallery: [
