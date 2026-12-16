@@ -6,6 +6,10 @@ import Image from "next/image";
 
 import { cn } from "@/lib/utils";
 import type { Property } from "@/lib/properties";
+import { BOOKING_PHONE_HREF, BOOKING_WHATSAPP_NUMBER } from "@/lib/booking";
+
+// Flip to true to show the prices in priceDisplayMap again.
+const SHOW_PRICES = false;
 
 const priceDisplayMap: Record<string, string> = {
   "the-residence": "GH₵ 1,500,000",
@@ -88,9 +92,35 @@ export function PropertyCardView({
               <ArrowUpRight className="size-4" aria-hidden="true" />
             </button>
           </div>
-          <span className="text-lg font-medium text-foreground md:text-2xl">
-            {priceDisplayMap[property.slug] || property.price}
-          </span>
+          {SHOW_PRICES ? (
+            <span className="text-lg font-medium text-foreground md:text-2xl">
+              {priceDisplayMap[property.slug] || property.price}
+            </span>
+          ) : (
+            <div className="flex shrink-0 flex-col items-end gap-2 text-right">
+              <span className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                Price on request
+              </span>
+              <div className="flex gap-2">
+                <a
+                  href={BOOKING_PHONE_HREF}
+                  className="rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-foreground hover:text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                >
+                  Call
+                </a>
+                <a
+                  href={`https://wa.me/${BOOKING_WHATSAPP_NUMBER}?text=${encodeURIComponent(
+                    `Hello, I'd like to know the price of ${property.name} (${property.location}).`,
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-foreground hover:text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                >
+                  WhatsApp
+                </a>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
