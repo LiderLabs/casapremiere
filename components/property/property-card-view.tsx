@@ -22,6 +22,10 @@ const propertyImageMap: Record<string, { light: string; dark: string }> = {
     light: "/images/model1.jpg", // <-- Put the light mode image here
     dark: "/images/bank 10.jpeg",   // <-- Put the dark mode image here
   },
+  "the-premier-home": {
+    light: "/images/casabuild-day.webp", // <-- Put the light mode image here
+    dark: "/images/casabuild.webp",   // <-- Put the dark mode image here
+  },
 };
 
 export function PropertyCardView({

@@ -13,10 +13,9 @@ export const metadata: Metadata = {
   description: 'Premium real estate and interior design in Accra — curated properties, considered interiors, property development and renovation.',
   generator: 'v0.app',
   icons: {
-  icon: ['/logowhite.png', '/logowhite.png'],   // (site): single-quoted, (interior): double-quoted to match each file's style
-  apple: '/CASA-512x512.png',
-},
-
+    icon: ['/logowhite.png', '/logowhite.png'],
+    apple: '/CASA-512x512.png',
+  },
 }
 
 export default function RootLayout({
@@ -27,10 +26,6 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${inter.variable} font-sans antialiased`}>
-        {/* Light/dark theming is estate-site only for now, and always starts in
-            light: `enableSystem` is off, so the header toggle is the only way
-            into dark mode. The `.dark` token block it switches on lives in
-            app/(site)/globals.css. */}
         <ThemeProvider
           attribute="class"
           defaultTheme="light"
@@ -38,8 +33,6 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           {children}
-          {/* Toast surface for shortlist feedback. Sits under the header pill
-              offset so it never covers the nav. */}
           <Toaster position="top-center" offset={88} />
         </ThemeProvider>
         <Analytics />

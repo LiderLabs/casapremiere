@@ -44,6 +44,7 @@ import {
 } from "@/lib/properties";
 import { useProperty } from "@/components/property/property-provider";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 // Map property slugs to their dark-mode images (same order as hero + gallery).
 const darkImageMap: Record<string, string[]> = {
@@ -182,6 +183,7 @@ export function PropertyDrawer({
               {metaLine}
             </SheetDescription>
           </div>
+          
 
           <SheetClose asChild>
             <button
