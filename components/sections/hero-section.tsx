@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { useBooking } from "@/components/booking/booking-provider";
+import { TapThemeReveal } from "@/components/tap-theme-reveal";
 
 const word = "";
 
@@ -272,6 +273,7 @@ export function HeroSection() {
           Built for generations.
         </p>
 
+        <TapThemeReveal />
         {/* Buttons stay visible on all screens */}
         <div className="pointer-events-auto mt-0 flex flex-col items-center justify-center gap-3 sm:flex-row md:mt-3">
           <a
@@ -289,28 +291,6 @@ export function HeroSection() {
           </button>
         </div>
       </div>
-        <p className="mx-auto max-w-2xl text-center text-xl leading-tight text-white dark:text-white md:text-2xl lg:text-[2.2rem] lg:leading-tight">
-          Designs crafted for modern living.
-          <br />
-          Built for generations.
-        </p>
-
-        <div className="pointer-events-auto mt-2 flex flex-col items-center justify-center gap-2 sm:flex-row">
-          <a
-            href="#properties"
-            className="inline-flex w-full items-center justify-center rounded-full bg-white px-4 py-2 text-xs font-medium text-black transition-opacity hover:opacity-80 sm:w-auto"
-          >
-            Explore Our Properties
-          </a>
-          <button
-            type="button"
-            onClick={() => openBooking()}
-            className="inline-flex w-full items-center justify-center rounded-full border border-white/40 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-white/10 sm:w-auto"
-          >
-            Start a Project
-          </button>
-        </div>
-
       {/* Scroll space to enable animation */}
       <div className="h-[200vh]" />
     </section>
